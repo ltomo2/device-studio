@@ -51,6 +51,22 @@ To install somewhere else or to build without opening the app:
 
 The build creates a locally ad-hoc signed bundle in `build/`; no Apple Developer account is required.
 
+## Windows version
+
+The repository also includes a native Windows desktop version in `Windows/DeviceStudio.Windows`. It keeps the same dark Device Studio layout and workflow: local file inspection and comparison, text/Base64 conversion, shell-script editing, an interactive TCP shell, device-folder navigation with back/forward/parent controls, filtering, compatible-file preview, `.sh` upload-and-run, file/folder download, transfer history, and live byte progress.
+
+On Windows 11 or Windows 10 with the .NET SDK installed:
+
+    git clone https://github.com/ltomo2/device-studio.git
+    cd device-studio\Windows\DeviceStudio.Windows
+    dotnet run
+
+For a portable Windows build:
+
+    dotnet publish -c Release -r win-x64 --self-contained false
+
+The Windows project targets `net10.0-windows` and uses only built-in .NET/WPF libraries. Device transfers use the existing plain TCP shell plus short-lived tokenised HTTP helpers; they require `curl` and `tar` on the device.
+
 ## Device transfer model
 
 ### Download from a device
