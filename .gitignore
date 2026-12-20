@@ -7,3 +7,7 @@ build/
 
 # Local verification evidence (never published)
 verification-record.txt
+
+# Windows build output (never published)
+Windows/**/bin/
+Windows/**/obj/
