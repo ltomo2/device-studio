@@ -26,7 +26,25 @@ The released source has no pre-filled device or Mac address. Enter an address on
 - `curl` on the device for HTTP transfers
 - `tar` and a POSIX-compatible shell on the device for downloads
 
-## Build
+## Quick start and install
+
+1. Install the Xcode Command Line Tools once, if they are not already installed:
+
+       xcode-select --install
+
+2. Clone this repository and install Device Studio for the current macOS user:
+
+       git clone https://github.com/ltomo2/device-studio.git
+       cd device-studio
+       ./Scripts/install-local.sh
+
+The installer builds the app, verifies its ad-hoc signature, installs it to `~/Applications/Device Studio.app`, and opens it. If an older copy is present, it is preserved as a timestamped backup rather than deleted.
+
+To install somewhere else or to build without opening the app:
+
+       DEVICE_STUDIO_INSTALL_DIR="$HOME/Applications" DEVICE_STUDIO_NO_OPEN=1 ./Scripts/install-local.sh
+
+### Build only
 
     ./Scripts/build-macos.sh
     open "build/Device Studio.app"
@@ -54,6 +72,7 @@ Use Device Studio only with systems you own or are authorised to administer. Rev
 - `Sources/` — SwiftUI application source
 - `App/Info.plist` — macOS app-bundle metadata
 - `Scripts/build-macos.sh` — reproducible local build script
+- `Scripts/install-local.sh` — build, signature-check and per-user install helper
 
 ## License
 
