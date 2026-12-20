@@ -1,0 +1,9 @@
+.DS_Store
+build/
+.swiftpm/
+*.xcuserstate
+*.log
+*.app
+
+# Local verification evidence (never published)
+verification-record.txt
