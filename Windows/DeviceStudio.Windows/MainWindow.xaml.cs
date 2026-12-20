@@ -32,7 +32,10 @@ public partial class MainWindow : Window
         InitializeComponent();
         RemoteList.ItemsSource = _visibleItems;
         HistoryList.ItemsSource = new ObservableCollection<HistoryEntry>();
-        HostBox.Text = "";
+        SwitchPage(0);ViewMode(false);UpdateControls();
+        if(Environment.GetCommandLineArgs().Skip(1).SequenceEqual(new[]{"--self-test"})) ContentRendered+=RunChecks;
+        Width=Math.Min(Width,SystemParameters.WorkArea.Width);
+        Height=Math.Min(Height,SystemParameters.WorkArea.Height);
         AddHistory("Ready — select a local file or connect a device shell.");
     }
 
@@ -53,49 +56,10 @@ public partial class MainWindow : Window
         return i == 0 ? $"{n:0} {units[i]}" : $"{n:0.0} {units[i]}";
     }
 
-    private void FileOpen_Click(object sender, RoutedEventArgs e)
-    {
-        var dialog = new OpenFileDialog { Title = "Choose a file to inspect" };
-        if (dialog.ShowDialog() == true) LoadLocalFile(dialog.FileName);
-    }
-
-    private void Compare_Click(object sender, RoutedEventArgs e)
-    {
-        var dialog = new OpenFileDialog { Title = "Choose the first file to compare" };
-        if (dialog.ShowDialog() != true) return;
-        var left = File.ReadAllBytes(dialog.FileName);
-        dialog.Title = "Choose the second file to compare";
-        if (dialog.ShowDialog() != true) return;
-        var right = File.ReadAllBytes(dialog.FileName);
-        int changed = 0, max = Math.Max(left.Length, right.Length);
-        for (var i = 0; i < max; i++) if (i >= left.Length || i >= right.Length || left[i] != right[i]) changed++;
-        MainTabs.SelectedIndex = 0;
-        FileTitle.Text = $"Comparison: {Path.GetFileName(dialog.FileName)}";
-        FileFacts.Text = $"{changed:N0} differing byte(s) across {max:N0} compared bytes.";
-        FilePreview.Text = $"Left: {left.Length:N0} bytes\r\nRight: {right.Length:N0} bytes\r\n\r\nByte comparisons use matching offsets.";
-    }
-
-    private void LoadLocalFile(string file)
-    {
-        try
-        {
-            var info = new FileInfo(file);
-            if (info.Length > 128L * 1024 * 1024) throw new InvalidOperationException("Choose a regular file up to 128 MiB.");
-            var data = File.ReadAllBytes(file);
-            FileTitle.Text = info.Name;
-            FileFacts.Text = $"{info.Length:N0} bytes  •  SHA-256 {Hex(SHA256.HashData(data))}  •  MD5 {Hex(MD5.HashData(data))}";
-            var text = Encoding.UTF8.GetString(data.Take(65_536).ToArray());
-            FilePreview.Text = text.Any(c => c == '\0') ? HexPreview(data) : text;
-            MainTabs.SelectedIndex = 0;
-        }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Device Studio", MessageBoxButton.OK, MessageBoxImage.Error); }
-    }
-
-    private static string Hex(byte[] bytes) => Convert.ToHexString(bytes);
-    private static string HexPreview(byte[] bytes)
+    private static string HexPreview(byte[] bytes, int first=0)
     {
         var sb = new StringBuilder();
-        for (int offset = 0; offset < Math.Min(bytes.Length, 32_768); offset += 16)
+        for (int offset = first; offset < Math.Min(bytes.Length, first+32_768); offset += 16)
         {
             sb.Append($"{offset:X8}  ");
             for (int i = 0; i < 16; i++) sb.Append(offset + i < bytes.Length ? $"{bytes[offset + i]:X2} " : "   ");
@@ -107,54 +71,36 @@ public partial class MainWindow : Window
     }
 
     private void Encode_Click(object sender, RoutedEventArgs e) => ConverterOutput.Text = Convert.ToBase64String(Encoding.UTF8.GetBytes(ConverterInput.Text));
-    private void Decode_Click(object sender, RoutedEventArgs e)
-    {
-        try { ConverterOutput.Text = Encoding.UTF8.GetString(Convert.FromBase64String(ConverterInput.Text.Trim())); }
-        catch { ConverterOutput.Text = "Invalid Base64 input."; }
-    }
-
-    private void ScriptOpen_Click(object sender, RoutedEventArgs e)
-    {
-        var dialog = new OpenFileDialog { Filter = "Shell scripts|*.sh;*.bash;*.zsh|All files|*.*", Title = "Open a shell script" };
-        if (dialog.ShowDialog() == true) ScriptEditor.Text = File.ReadAllText(dialog.FileName);
-    }
-    private void ScriptSave_Click(object sender, RoutedEventArgs e)
-    {
-        var dialog = new SaveFileDialog { Filter = "Shell script|*.sh", FileName = "script.sh", Title = "Save a new script copy" };
-        if (dialog.ShowDialog() == true) File.WriteAllText(dialog.FileName, ScriptEditor.Text, new UTF8Encoding(false));
-    }
-
     private async void Connect_Click(object sender, RoutedEventArgs e)
     {
         try
         {
+            Lock(true);
             if (!int.TryParse(PortBox.Text, out var port) || port is < 1 or > 65535) throw new InvalidOperationException("Enter a TCP port from 1 to 65535.");
             if (string.IsNullOrWhiteSpace(HostBox.Text)) throw new InvalidOperationException("Enter the device address.");
             await DisconnectAsync();
             _session = new ShellSession(HostBox.Text.Trim(), port);
             await _session.ConnectAsync();
-            SessionStatus.Text = $"Session open — {HostBox.Text.Trim()}:{port}";
+            connected=true;
+            SessionStatus.Text = "●  Session open";
+            Autofill_Click(this,e);
+            SwitchPage(0);
+            currentFolder=RemotePathBox.Text.Trim();
             AddHistory($"Connected to {HostBox.Text.Trim()}:{port}");
             await RefreshRemoteAsync(false);
         }
-        catch (Exception ex) { SessionStatus.Text = "Connection failed"; MessageBox.Show(ex.Message, "TCP session", MessageBoxButton.OK, MessageBoxImage.Error); }
+        catch (Exception ex) { await DisconnectAsync(); SessionStatus.Text="Connection failed"; Error(ex); }
+        finally {Lock(false);}
     }
 
     private async void Disconnect_Click(object sender, RoutedEventArgs e) => await DisconnectAsync();
     private async Task DisconnectAsync()
     {
         if (_session is not null) await _session.DisposeAsync();
-        _session = null; SessionStatus.Text = "Not connected"; _allItems.Clear(); ApplyFilter();
+        connected=false;_back.Clear();_forward.Clear();_session = null; SessionStatus.Text = "Not connected"; _allItems.Clear(); ApplyFilter();
     }
 
-    private void Autofill_Click(object sender, RoutedEventArgs e)
-    {
-        var ip = GetLanAddress();
-        if (ip is null) { MessageBox.Show("No active non-loopback IPv4 address was found.", "Device Studio"); return; }
-        HostBox.Text = ip.ToString();
-        AddHistory($"Filled local IPv4 address: {ip}");
-    }
-    private static IPAddress? GetLanAddress() => NetworkInterface.GetAllNetworkInterfaces()
+    private IPAddress? GetLanAddress() => _session?.LocalIPv4 ?? NetworkInterface.GetAllNetworkInterfaces()
         .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
         .SelectMany(n => n.GetIPProperties().UnicastAddresses)
         .Select(a => a.Address).FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a));
@@ -163,14 +109,15 @@ public partial class MainWindow : Window
     {
         if (_session is null) { MessageBox.Show("Connect the TCP shell first.", "Device Studio"); return; }
         if (string.IsNullOrWhiteSpace(CommandBox.Text)) return;
-        try { await RunTerminalAsync(CommandBox.Text); }
+        try { Lock(true); await RunTerminalAsync(CommandBox.Text); }
         catch (Exception ex) { AppendTerminal($"ERROR: {ex.Message}"); }
+        finally {Lock(false);}
     }
-    private async Task<string> RunTerminalAsync(string command)
+    private async Task<string> RunTerminalAsync(string command,CancellationToken ct=default)
     {
         if (_session is null) throw new InvalidOperationException("No TCP shell connection.");
-        AppendTerminal($"$ {command}");
-        var output = await _session.ExecuteAsync(command, TimeSpan.FromSeconds(45));
+        AppendTerminal(command.Contains("http://") ? "Transfer request sent" : $"$ {command}");
+        var output = await _session.ExecuteAsync(command, TimeSpan.FromSeconds(45),ct);
         AppendTerminal(output);
         return output;
     }
@@ -180,8 +127,6 @@ public partial class MainWindow : Window
         TerminalBox.ScrollToEnd();
     }
 
-    private async void Refresh_Click(object sender, RoutedEventArgs e) { try { await RefreshRemoteAsync(true); } catch (Exception ex) { AppendTerminal($"ERROR: {ex.Message}"); } }
-    private async void RemotePathBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e) { if (e.Key == System.Windows.Input.Key.Enter) { await NavigateAsync(RemotePathBox.Text, true); e.Handled = true; } }
     private async Task RefreshRemoteAsync(bool announce)
     {
         if (_session is null) return;
@@ -199,92 +144,98 @@ public partial class MainWindow : Window
     private async Task NavigateAsync(string target, bool addHistory)
     {
         if (_session is null) return;
-        var old = RemotePathBox.Text;
+        var old = currentFolder;
         var output = await RunTerminalAsync($"cd -- {ShellQuote(target)} && pwd");
         var path = output.Replace("\r", "").Split('\n').LastOrDefault(x => x.StartsWith('/'))?.Trim();
         if (string.IsNullOrWhiteSpace(path)) throw new InvalidOperationException("The device did not return a directory path.");
-        if (addHistory && old != path) { _back.Push(old); _forward.Clear(); }
+
         RemotePathBox.Text = path;
         await RefreshRemoteAsync(false);
+        if (addHistory && old != path) { _back.Push(old); _forward.Clear(); }
     }
-    private async void RemoteList_DoubleClick(object sender, MouseButtonEventArgs e)
-    {
-        if (RemoteList.SelectedItem is BrowserItem { IsDirectory: true } item) { try { await NavigateAsync(JoinRemote(RemotePathBox.Text, item.Name), true); } catch (Exception ex) { AppendTerminal($"ERROR: {ex.Message}"); } }
-    }
-    private async void Back_Click(object sender, RoutedEventArgs e)
-    {
-        if (_back.Count == 0) return; var now = RemotePathBox.Text; var target = _back.Pop(); _forward.Push(now); await NavigateAsync(target, false);
-    }
-    private async void Forward_Click(object sender, RoutedEventArgs e)
-    {
-        if (_forward.Count == 0) return; var now = RemotePathBox.Text; var target = _forward.Pop(); _back.Push(now); await NavigateAsync(target, false);
-    }
-    private async void Parent_Click(object sender, RoutedEventArgs e) { await NavigateAsync(JoinRemote(RemotePathBox.Text, ".."), true); }
     private void FilterBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
     private void ApplyFilter()
     {
+        if(EmptyHint==null)return;
         var needle = FilterBox?.Text?.Trim() ?? "";
         _visibleItems.Clear();
         foreach (var item in _allItems.Where(i => i.Name.Contains(needle, StringComparison.OrdinalIgnoreCase)).OrderByDescending(i => i.IsDirectory).ThenBy(i => i.Name)) _visibleItems.Add(item);
+        UpdateControls();
     }
 
     private async void Preview_Click(object sender, RoutedEventArgs e)
     {
         if (_session is null || RemoteList.SelectedItem is not BrowserItem item || item.IsDirectory) return;
-        try { await RunTerminalAsync($"cd -- {ShellQuote(RemotePathBox.Text)} && head -c 32768 -- {ShellQuote(item.Name)}"); }
+        try { Lock(true); await RunTerminalAsync($"cd -- {ShellQuote(RemotePathBox.Text)} && head -c 32768 -- {ShellQuote(item.Name)}"); }
         catch (Exception ex) { AppendTerminal($"ERROR: {ex.Message}"); }
+        finally {Lock(false);}
     }
 
     private async void Download_Click(object sender, RoutedEventArgs e)
     {
         if (_session is null || RemoteList.SelectedItem is not BrowserItem item) { MessageBox.Show("Select a file or folder first.", "Device Studio"); return; }
+        string? archive=null;
         using var picker = new Forms.FolderBrowserDialog { Description = "Choose where to save the download" };
         if (picker.ShowDialog() != Forms.DialogResult.OK) return;
         try
         {
-            var ip = GetLanAddress() ?? throw new InvalidOperationException("No reachable local IPv4 address was found. Connect the Mac/PC and device to the same network.");
+            Lock(true);
+            var token=BeginTransfer();
+            var ip = LocalAddress();
             using var receiver = new OneShotHttpReceiver();
-            var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
-            var archive = Path.Combine(Path.GetTempPath(), $"device-studio-{stamp}.tar.gz");
-            var report = new Progress<TransferUpdate>(p => SetProgress("Receiving from device", p.Bytes, p.Total));
-            var receive = receiver.ReceiveArchiveAsync(archive, report, CancellationToken.None);
+            var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")[..8];
+            archive = Path.Combine(Path.GetTempPath(), $"device-studio-{stamp}.tar.gz");
+            var report = Track("Receiving from device");
+            var receive = receiver.ReceiveArchiveAsync(archive, report, token);
             SetProgress("Waiting for device", 0);
             var url = receiver.Url(ip);
             var command = $"cd -- {ShellQuote(RemotePathBox.Text)} && tar -czf - -- {ShellQuote(item.Name)} | curl --fail --request PUT --data-binary @- {ShellQuote(url)}";
-            await RunTerminalAsync(command);
-            await receive.WaitAsync(TimeSpan.FromMinutes(10));
+            await RunTerminalAsync(command,token);
+            await receive.WaitAsync(TimeSpan.FromSeconds(15),token);
+            StopBtn.Visibility=Visibility.Collapsed;
+            TransferStatus.Text="Extracting…";
             var receivedBytes = new FileInfo(archive).Length;
             var destination = Path.Combine(picker.SelectedPath, $"DeviceStudioDownload-{stamp}");
             await ExtractTarGzSafeAsync(archive, destination);
-            File.Delete(archive);
             SetProgress("Download complete", receivedBytes, receivedBytes);
             AddHistory($"Downloaded {item.Name} to {destination}");
             MessageBox.Show($"Saved to:\n{destination}", "Download complete");
         }
-        catch (Exception ex) { SetProgress("Download failed", 0); AppendTerminal($"DOWNLOAD ERROR: {ex.Message}"); MessageBox.Show(ex.Message, "Download failed", MessageBoxButton.OK, MessageBoxImage.Error); }
+        catch(OperationCanceledException) when(transfer?.IsCancellationRequested==true){await Stopped();}
+        catch (Exception ex) { SetProgress("Download failed", 0, 0); AddHistory("Download failed: "+ex.Message); AppendTerminal($"DOWNLOAD ERROR: {ex.Message}"); MessageBox.Show(ex.Message, "Download failed", MessageBoxButton.OK, MessageBoxImage.Error); }
+        finally {
+            EndTransfer();
+            if(archive!=null)try{File.Delete(archive);}catch(IOException){AddHistory("Temporary archive cleanup failed.");}
+        }
     }
 
     private async void UploadRun_Click(object sender, RoutedEventArgs e)
     {
         if (_session is null) { MessageBox.Show("Connect the TCP shell first.", "Device Studio"); return; }
-        var dialog = new OpenFileDialog { Filter = "Shell scripts|*.sh|All files|*.*", Title = "Choose a .sh file to upload and run" };
+        var dialog = new OpenFileDialog { Filter = "Shell scripts|*.sh", Title = "Choose a .sh file to upload and run" };
         if (dialog.ShowDialog() != true) return;
         try
         {
+            if(!dialog.FileName.EndsWith(".sh",StringComparison.OrdinalIgnoreCase)) throw new IOException("Choose a .sh file.");
+            if(MessageBox.Show(this,$"Upload and run {Path.GetFileName(dialog.FileName)} on {HostBox.Text}?","Confirm script execution",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+            Lock(true);
             var bytes = await File.ReadAllBytesAsync(dialog.FileName);
-            var ip = GetLanAddress() ?? throw new InvalidOperationException("No reachable local IPv4 address was found.");
+            var token=BeginTransfer();
+            var ip = LocalAddress();
             using var server = new OneShotScriptServer(bytes);
-            var report = new Progress<TransferUpdate>(p => SetProgress("Sending script", p.Bytes, p.Total));
-            var serve = server.ServeAsync(report, CancellationToken.None);
+            var report = Track("Sending script");
+            var serve = server.ServeAsync(report, token);
             var remote = "/tmp/" + Path.GetFileName(dialog.FileName).Replace(" ", "_");
             SetProgress("Waiting for device", 0, bytes.Length);
             var command = $"curl --fail --location {ShellQuote(server.Url(ip))} -o {ShellQuote(remote)} && chmod +x {ShellQuote(remote)} && /bin/bash {ShellQuote(remote)}";
-            await RunTerminalAsync(command);
-            await serve.WaitAsync(TimeSpan.FromMinutes(5));
+            await RunTerminalAsync(command,token);
+            await serve.WaitAsync(TimeSpan.FromSeconds(15),token);
             SetProgress("Upload and run complete", bytes.Length, bytes.Length);
             AddHistory($"Uploaded and ran {Path.GetFileName(dialog.FileName)}");
         }
-        catch (Exception ex) { SetProgress("Upload failed", 0); AppendTerminal($"UPLOAD ERROR: {ex.Message}"); MessageBox.Show(ex.Message, "Upload failed", MessageBoxButton.OK, MessageBoxImage.Error); }
+        catch(OperationCanceledException) when(transfer?.IsCancellationRequested==true){await Stopped();}
+        catch (Exception ex) { SetProgress("Upload failed", 0, 0); AddHistory("Upload failed: "+ex.Message); AppendTerminal($"UPLOAD ERROR: {ex.Message}"); MessageBox.Show(ex.Message, "Upload failed", MessageBoxButton.OK, MessageBoxImage.Error); }
+        finally {EndTransfer();}
     }
 
     private static string ShellQuote(string value) => "'" + value.Replace("'", "'\"'\"'") + "'";
@@ -308,7 +259,7 @@ public partial class MainWindow : Window
                 if (entry.EntryType == TarEntryType.Directory) { Directory.CreateDirectory(target); continue; }
                 if (entry.EntryType is not (TarEntryType.RegularFile or TarEntryType.V7RegularFile)) continue;
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                using var output = File.Create(target);
+                using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write);
                 entry.DataStream?.CopyTo(output);
             }
         });
@@ -317,6 +268,8 @@ public partial class MainWindow : Window
 
 public sealed record BrowserItem(bool IsDirectory, string Name)
 {
+    public string Kind=>IsDirectory?"Folder":"File";
+    public string Action=>IsDirectory?"Open":"Preview";
     public string Display => IsDirectory ? $"📁  {Name}" : $"📄  {Name}";
 }
 public sealed record HistoryEntry(DateTime When, string Text)
@@ -329,6 +282,13 @@ public sealed class ShellSession : IAsyncDisposable
 {
     private readonly string _host; private readonly int _port; private readonly SemaphoreSlim _gate = new(1, 1);
     private TcpClient? _client; private StreamReader? _reader; private StreamWriter? _writer;
+    public IPAddress? LocalIPv4 {
+        get {
+            var ip=(_client?.Client.LocalEndPoint as IPEndPoint)?.Address;
+            if(ip?.IsIPv4MappedToIPv6==true)ip=ip.MapToIPv4();
+            return ip?.AddressFamily==AddressFamily.InterNetwork?ip:null;
+        }
+    }
     public ShellSession(string host, int port) { _host = host; _port = port; }
     public async Task ConnectAsync()
     {
@@ -339,16 +299,17 @@ public sealed class ShellSession : IAsyncDisposable
         _reader = new StreamReader(stream, new UTF8Encoding(false), false, 4096, leaveOpen: true);
         _writer = new StreamWriter(stream, new UTF8Encoding(false), 4096, leaveOpen: true) { AutoFlush = true, NewLine = "\n" };
     }
-    public async Task<string> ExecuteAsync(string command, TimeSpan timeout)
+    public async Task<string> ExecuteAsync(string command, TimeSpan timeout,CancellationToken ct=default)
     {
         if (_reader is null || _writer is null) throw new InvalidOperationException("The TCP shell is not connected.");
-        await _gate.WaitAsync();
+        await _gate.WaitAsync(ct);
         try
         {
             var marker = "__DEVICE_STUDIO_DONE_" + Guid.NewGuid().ToString("N") + "__";
             await _writer.WriteLineAsync(command);
             await _writer.WriteLineAsync($"printf '\\n{marker}:%s\\n' \"$?\"");
-            using var cancel = new CancellationTokenSource(timeout);
+            using var cancel = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cancel.CancelAfter(timeout);
             var output = new StringBuilder();
             while (true)
             {
@@ -357,7 +318,7 @@ public sealed class ShellSession : IAsyncDisposable
                 if (line.StartsWith(marker + ":", StringComparison.Ordinal))
                 {
                     var status = line[(marker.Length + 1)..];
-                    if (status != "0") output.AppendLine($"[exit {status}]");
+                    if (status != "0") throw new IOException($"Device returned exit {status}. " + string.Concat(output.ToString().Trim().TakeLast(512)));
                     return output.ToString();
                 }
                 output.AppendLine(line);
@@ -446,14 +407,14 @@ internal static class HttpWire
             if (split > 0) headers[line[..split].Trim()] = line[(split + 1)..].Trim();
         }
     }
-    public static async Task<long> CopyExactAsync(Stream input, Stream output, long count, IProgress<TransferUpdate> progress, CancellationToken ct)
+    public static async Task<long> CopyExactAsync(Stream input, Stream output, long count, IProgress<TransferUpdate> progress, CancellationToken ct, long? prior=null)
     {
         var buffer = new byte[64 * 1024]; long done = 0;
         while (done < count)
         {
             var n = await input.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, count - done)), ct);
             if (n == 0) throw new EndOfStreamException("The device ended the upload early.");
-            await output.WriteAsync(buffer.AsMemory(0, n), ct); done += n; progress.Report(new TransferUpdate(done, count));
+            await output.WriteAsync(buffer.AsMemory(0, n), ct); done += n; progress.Report(new TransferUpdate((prior??0)+done, prior.HasValue?null:count));
         }
         return done;
     }
@@ -464,9 +425,9 @@ internal static class HttpWire
         {
             var sizeLine = await ReadLineAsync(input, ct) ?? throw new EndOfStreamException("Unexpected end of chunked upload.");
             var sizeText = sizeLine.Split(';')[0].Trim();
-            if (!int.TryParse(sizeText, System.Globalization.NumberStyles.HexNumber, null, out var size)) throw new InvalidDataException("Invalid HTTP chunk length.");
+            if (!int.TryParse(sizeText, System.Globalization.NumberStyles.HexNumber, null, out var size) || size<0) throw new InvalidDataException("Invalid HTTP chunk length.");
             if (size == 0) { await ReadLineAsync(input, ct); return done; }
-            done += await CopyExactAsync(input, output, size, progress, ct);
+            done += await CopyExactAsync(input, output, size, progress, ct, done);
             await ReadLineAsync(input, ct);
         }
     }

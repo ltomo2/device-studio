@@ -1,44 +1,265 @@
-<Window x:Class="DeviceStudio.Windows.MainWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Device Studio" Width="1420" Height="900" MinWidth="1100" MinHeight="700"
-        Background="{StaticResource InkBrush}" Foreground="{StaticResource TextBrush}">
-  <Grid Margin="30">
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-    <DockPanel Grid.Row="0" Margin="0,0,0,22">
-      <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-        <Border Width="60" Height="60" CornerRadius="15" Background="{StaticResource AccentBrush}" Margin="0,0,15,0"><TextBlock Text="▱" FontSize="42" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White"/></Border>
-        <StackPanel VerticalAlignment="Center"><TextBlock Text="Device Studio" FontSize="29" FontWeight="Bold"/><TextBlock Text="LOCAL WORKSPACE" Foreground="{StaticResource MintBrush}" FontWeight="Bold" FontSize="14"/></StackPanel>
-      </StackPanel>
-      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-        <Button Content="Open…" Click="FileOpen_Click" Margin="0,0,10,0"/><Button Content="Compare…" Click="Compare_Click" Style="{StaticResource AccentButton}"/>
-      </StackPanel>
-    </DockPanel>
-
-    <Border Grid.Row="1" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="18" Padding="16">
-      <TabControl x:Name="MainTabs" Background="Transparent" BorderThickness="0">
-        <TabItem Header="Files"><Grid Margin="12"><Grid.ColumnDefinitions><ColumnDefinition Width="330"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-          <StackPanel Grid.Column="0" Margin="0,0,16,0"><TextBlock Text="Local files" FontSize="22" FontWeight="Bold" Margin="0,0,0,12"/><Button Content="Choose file…" Click="FileOpen_Click" Style="{StaticResource AccentButton}"/><TextBlock Text="Open a local file to inspect its size, hashes, header and readable preview." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,14,0,0"/></StackPanel>
-          <Grid Grid.Column="1"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><TextBlock x:Name="FileTitle" Text="No file selected" FontSize="23" FontWeight="Bold"/><TextBlock x:Name="FileFacts" Grid.Row="1" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,12"/><TextBox x:Name="FilePreview" Grid.Row="2" IsReadOnly="True" FontFamily="Consolas" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/></Grid>
-        </Grid></TabItem>
-        <TabItem Header="Converter"><Grid Margin="12"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><TextBlock Text="Text / Base64 converter" FontSize="22" FontWeight="Bold"/><Grid Grid.Row="1" Margin="0,14,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBox x:Name="ConverterInput" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/><StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14"><Button Content="Encode →" Click="Encode_Click" Margin="0,0,0,8"/><Button Content="← Decode" Click="Decode_Click"/></StackPanel><TextBox x:Name="ConverterOutput" Grid.Column="2" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/></Grid></Grid></TabItem>
-        <TabItem Header="SH Editor"><Grid Margin="12"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><DockPanel><TextBlock Text="Shell script editor" FontSize="22" FontWeight="Bold" DockPanel.Dock="Left"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Content="Open .sh…" Click="ScriptOpen_Click" Margin="0,0,8,0"/><Button Content="Save copy…" Click="ScriptSave_Click" Style="{StaticResource AccentButton}"/></StackPanel></DockPanel><TextBox x:Name="ScriptEditor" Grid.Row="1" Margin="0,14,0,0" AcceptsReturn="True" AcceptsTab="True" FontFamily="Consolas" FontSize="14" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Text="#!/bin/bash&#xA;# Review a script here before transferring it."/></Grid></TabItem>
-        <TabItem Header="Device Link"><Grid Margin="12"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-          <Border Background="{StaticResource PanelSoftBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="12" Padding="14"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="120"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Device address" Foreground="{StaticResource MutedBrush}"/><TextBox x:Name="HostBox" Text=""/></StackPanel><StackPanel Grid.Column="1" Margin="12,0"><TextBlock Text="Port" Foreground="{StaticResource MutedBrush}"/><TextBox x:Name="PortBox" Text="2222"/></StackPanel><Button Grid.Column="2" Content="Connect" Click="Connect_Click" Style="{StaticResource AccentButton}" VerticalAlignment="Bottom" Margin="0,0,8,0"/><Button Grid.Column="3" Content="Disconnect" Click="Disconnect_Click" Style="{StaticResource DangerButton}" VerticalAlignment="Bottom"/></Grid></Border>
-          <Grid Grid.Row="1" Margin="0,16,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-            <Border Background="{StaticResource PanelSoftBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,16,0"><StackPanel><TextBlock Text="TCP session" FontSize="20" FontWeight="Bold"/><TextBlock x:Name="SessionStatus" Text="Not connected" Foreground="{StaticResource MintBrush}" Margin="0,4,0,16"/><Button Content="Auto-fill local IPv4" Click="Autofill_Click"/><Button Content="Upload .sh and run" Click="UploadRun_Click" Style="{StaticResource AccentButton}" Margin="0,9,0,0"/><TextBlock Text="Transfer history" FontWeight="Bold" Margin="0,20,0,8"/><ListBox x:Name="HistoryList" Height="340" DisplayMemberPath="Display"/><TextBlock Text="Plain TCP is unencrypted. Do not transfer passwords or keys." Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Margin="0,15,0,0"/></StackPanel></Border>
-            <Grid Grid.Column="1"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="155"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-              <DockPanel><TextBlock Text="Device files" FontSize="24" FontWeight="Bold" DockPanel.Dock="Left"/><TextBox x:Name="FilterBox" Width="250" TextChanged="FilterBox_TextChanged" DockPanel.Dock="Right" ToolTip="Filter this folder"/></DockPanel>
-              <Grid Grid.Row="1" Margin="0,12,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><Button Content="‹" Click="Back_Click"/><Button Grid.Column="1" Content="›" Click="Forward_Click" Margin="7,0,0,0"/><Button Grid.Column="2" Content="↑" Click="Parent_Click" Margin="7,0,0,0"/><TextBox Grid.Column="3" x:Name="RemotePathBox" Text="/tmp" Margin="10,0" KeyDown="RemotePathBox_KeyDown"/><Button Grid.Column="4" Content="Refresh" Click="Refresh_Click"/><Button Grid.Column="5" Content="Preview" Click="Preview_Click" Margin="7,0,0,0"/><Button Grid.Column="6" Content="Download…" Click="Download_Click" Style="{StaticResource AccentButton}" Margin="7,0,0,0"/></Grid>
-              <ListBox x:Name="RemoteList" Grid.Row="2" DisplayMemberPath="Display" MouseDoubleClick="RemoteList_DoubleClick"/>
-              <TextBox x:Name="TerminalBox" Grid.Row="3" Margin="0,12,0,10" IsReadOnly="True" FontFamily="Consolas" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
-              <DockPanel Grid.Row="4"><Button Content="Send command" Click="SendCommand_Click" Style="{StaticResource AccentButton}" DockPanel.Dock="Right"/><TextBox x:Name="CommandBox" AcceptsReturn="True" MinHeight="42" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,0,9,0" ToolTip="Multiple lines are sent as one shell command block"/></DockPanel>
-            </Grid>
-          </Grid>
-        </Grid></TabItem>
-      </TabControl>
+<Window x:Class="DeviceStudio.Windows.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Device Studio" Width="1200" Height="840" MinWidth="980" MinHeight="650"
+ Icon="DeviceStudio.ico" Background="{StaticResource Night}" Foreground="#EBEDF8" FontFamily="Segoe UI" FontSize="14"
+ WindowStartupLocation="CenterScreen" UseLayoutRounding="True" PreviewKeyDown="Shortcuts" Closing="ClosingWindow">
+ <Window.Resources>
+ <DataTemplate x:Key="Glyph">
+  <Grid Width="32" Height="28">
+   <Path x:Name="FileGlyph" Fill="#E7ECFA" Data="M6 2 Q6 0 9 0 H19 L26 7 V25 Q26 28 23 28 H9 Q6 28 6 25 Z"/>
+   <Path x:Name="Fold" Fill="#929BB5" Data="M19 0 V7 H26 Z"/>
+   <Grid x:Name="FolderGlyph" Visibility="Collapsed">
+    <Path Fill="#409CE8" Data="M0 6 Q0 3 3 3 H12 L16 6 H29 Q32 6 32 9 V22 H0 Z"/>
+    <Border Margin="0,9,0,1" CornerRadius="3">
+     <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#8CDAFF"/><GradientStop Color="#309AE1" Offset="1"/></LinearGradientBrush></Border.Background>
     </Border>
-    <Grid Grid.Row="2" Margin="4,14,4,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="260"/><ColumnDefinition Width="100"/></Grid.ColumnDefinitions><TextBlock x:Name="TransferStatus" Text="Ready" VerticalAlignment="Center" FontWeight="SemiBold"/><ProgressBar x:Name="TransferProgress" Grid.Column="1" Height="14" Minimum="0" Maximum="100" Value="0" VerticalAlignment="Center"/><TextBlock x:Name="TransferBytes" Grid.Column="2" Text="0 bytes" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}"/></Grid>
+   </Grid>
   </Grid>
+  <DataTemplate.Triggers><DataTrigger Binding="{Binding IsDirectory}" Value="True">
+   <Setter TargetName="FileGlyph" Property="Visibility" Value="Collapsed"/><Setter TargetName="Fold" Property="Visibility" Value="Collapsed"/><Setter TargetName="FolderGlyph" Property="Visibility" Value="Visible"/>
+  </DataTrigger></DataTemplate.Triggers>
+ </DataTemplate>
+ <DataTemplate x:Key="FileRow"><Grid>
+ <Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition/><ColumnDefinition Width="85"/><ColumnDefinition Width="188"/></Grid.ColumnDefinitions>
+ <Viewbox Width="26" Height="24" HorizontalAlignment="Left"><ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource Glyph}"/></Viewbox>
+ <TextBlock Grid.Column="1" Foreground="#E9EDFF" Text="{Binding Name}" ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" VerticalAlignment="Center"/>
+ <TextBlock Grid.Column="2" Text="{Binding Kind}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+ <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right">
+ <Button  Content="{Binding Action}" Click="Item_Click" Padding="10,4" Margin="0,0,6,0"/>
+ <Button  Content="↓ Download…" Click="RowDownload_Click" Padding="10,4" Foreground="#85D4FF"/>
+ </StackPanel></Grid></DataTemplate>
+ <DataTemplate x:Key="FileTile"><StackPanel Width="162">
+  <Viewbox Width="50" Height="44" Margin="0,6"><ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource Glyph}"/></Viewbox>
+  <TextBlock Foreground="#E9EDFF" Text="{Binding Name}" ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+  <Button  Content="{Binding Action}" Click="Item_Click" Padding="7,4" Margin="0,0,6,0"/><Button  Content="Download…" Click="RowDownload_Click" Padding="7,4"/>
+  </StackPanel></StackPanel></DataTemplate>
+ <ItemsPanelTemplate x:Key="Rows"><VirtualizingStackPanel/></ItemsPanelTemplate>
+ <ItemsPanelTemplate x:Key="Tiles"><WrapPanel/></ItemsPanelTemplate></Window.Resources>
+ <Border Background="{StaticResource Night}" Padding="24,20"><Grid>
+  <TabControl x:Name="MainTabs" Padding="0,12,0,30">
+   <TabItem Header="Files">
+    <Grid AllowDrop="True" Drop="FilesDropped" DragOver="FilesOver" Background="Transparent">
+     <Border x:Name="Landing" CornerRadius="22" BorderBrush="#7163B3" BorderThickness="1" Background="#222440">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+       <Image Source="{StaticResource Logo}" Height="122" Margin="0,0,0,24"/>
+       <TextBlock Text="Drop a file here to explore it" FontSize="28" FontWeight="Bold" HorizontalAlignment="Center"/>
+       <TextBlock Text="Drop two files together to highlight their differences." Foreground="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,9,0,18"/>
+       <Button  Content="Choose Files…" Click="FileOpen_Click" Style="{StaticResource Primary}" Padding="20,9" HorizontalAlignment="Center"/>
+       <TextBlock Text="Up to 128 MiB each   •   Files stay on this PC" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,15,0,0"/>
+      </StackPanel>
+     </Border>
+     <DockPanel x:Name="Inspection" Visibility="Collapsed">
+      <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+       <Button  Content="Export report…" Click="Export_Click" DockPanel.Dock="Right"/>
+       <TextBlock x:Name="FileTitle" Style="{StaticResource Title}" VerticalAlignment="Center"/>
+      </DockPanel>
+      <TabControl x:Name="Details" Padding="0,0,0,14">
+       <TabItem Header="Overview"><Border Style="{StaticResource Card}"><DockPanel>
+        <TextBlock x:Name="FileFacts" DockPanel.Dock="Top" TextWrapping="Wrap" FontFamily="Consolas" Margin="0,0,0,15"/>
+        <TextBox x:Name="FilePreview" IsReadOnly="True" FontFamily="Consolas" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+       </DockPanel></Border></TabItem>
+       <TabItem Header="Readable Text"><DockPanel>
+        <TextBox x:Name="StringSearch" ToolTip="Find readable text" DockPanel.Dock="Top" TextChanged="SearchStrings" Margin="0,0,0,9"/>
+        <TextBox x:Name="StringsBox" IsReadOnly="True" FontFamily="Consolas" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+       </DockPanel></TabItem>
+       <TabItem Header="Verify"><Border Style="{StaticResource Card}"><StackPanel>
+        <TextBlock Text="Compare a checksum" Style="{StaticResource Title}" Margin="0,0,0,12"/>
+        <TextBlock Text="Paste an expected SHA-256, MD5 or CRC32 value." Style="{StaticResource Label}"/>
+        <TextBox x:Name="Expected" TextChanged="VerifyHash"/>
+        <TextBlock x:Name="Verdict" FontSize="18" Margin="0,12" Foreground="{StaticResource Mint}"/>
+       </StackPanel></Border></TabItem>
+       <TabItem Header="Differences" x:Name="DiffTab"><TextBox x:Name="DiffText" FontFamily="Consolas" IsReadOnly="True" VerticalScrollBarVisibility="Auto"/></TabItem>
+       <TabItem Header="Byte Studio"><DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+         <TextBlock Text="Offset" VerticalAlignment="Center"/><TextBox x:Name="OffsetBox" Text="0" Width="115" Margin="10,0"/>
+         <Button  Content="Jump" Click="Jump_Click" /><TextBlock Text="New byte (hex)" VerticalAlignment="Center" Margin="20,0,10,0"/>
+         <TextBox x:Name="NewByte" Width="55" MaxLength="2" Margin="0,0,10,0"/>
+         <Button  Content="Save edited copy…" Click="Patch_Click" Style="{StaticResource Primary}"/>
+        </StackPanel>
+        <TextBox x:Name="ByteText" IsReadOnly="True" FontFamily="Consolas" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+       </DockPanel></TabItem>
+      </TabControl>
+     </DockPanel>
+    </Grid>
+   </TabItem>
+   <TabItem Header="Converter"><Border Style="{StaticResource Card}"><DockPanel>
+    <StackPanel DockPanel.Dock="Top">
+     <TextBlock Text="Bytes and numbers" Style="{StaticResource Title}"/>
+     <WrapPanel Margin="0,12">
+      <TextBox x:Name="HexInput" Text="E8 03" Width="224" ToolTip="Hex bytes"/>
+      <Button  Content="Read →" Click="ReadNumber_Click" Margin="8,0"/><Button  Content="← Write" Click="WriteNumber_Click" Margin="0,0,8,0"/>
+      <TextBox x:Name="NumberInput" Text="1000" Width="210" ToolTip="Number"/>
+      <ComboBox x:Name="NumberKind" SelectedIndex="0" Width="115" Margin="10,0" VerticalContentAlignment="Center"><ComboBoxItem>Unsigned</ComboBoxItem><ComboBoxItem>Signed</ComboBoxItem><ComboBoxItem>Float</ComboBoxItem><ComboBoxItem>Double</ComboBoxItem></ComboBox>
+      <CheckBox x:Name="Little" IsChecked="True" Foreground="White" Content="Little endian" VerticalAlignment="Center"/>
+     </WrapPanel>
+     <TextBlock Text="Use 1, 2, 4 or 8 hex bytes. Write keeps the selected byte width." Style="{StaticResource Label}"/>
+     <TextBlock Text="Text and Base64" Style="{StaticResource Title}" Margin="0,24,0,12"/>
+    </StackPanel>
+    <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <TextBox x:Name="ConverterInput" ToolTip="UTF-8 text" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14"><Button  Content="Encode →" Click="Encode_Click" Margin="0,0,0,10"/><Button  Content="← Decode" Click="Decode_Click" /></StackPanel>
+     <TextBox x:Name="ConverterOutput" Grid.Column="2" ToolTip="Base64" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+    </Grid>
+   </DockPanel></Border></TabItem>
+   <TabItem Header="SH Editor"><Border Style="{StaticResource Card}"><DockPanel>
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+     <Button  Content="Save copy…" Click="ScriptSave_Click" DockPanel.Dock="Right" Style="{StaticResource Primary}"/>
+     <Button  Content="Open .sh…" Click="ScriptOpen_Click" DockPanel.Dock="Right" Margin="0,0,9,0"/>
+     <TextBlock x:Name="ScriptName" Text="Untitled.sh" Style="{StaticResource Title}"/>
+    </DockPanel>
+    <TextBlock DockPanel.Dock="Bottom" Margin="0,10,0,0" Text="UTF-8  •  LF    Editing a script here never runs it." Foreground="{StaticResource Muted}"/>
+    <TextBox x:Name="ScriptEditor" AcceptsReturn="True" AcceptsTab="True" FontFamily="Consolas" FontSize="15" Padding="16" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+   </DockPanel></Border></TabItem>
+   <TabItem Header="Device Link">
+    <DockPanel>
+     <Border DockPanel.Dock="Top" Background="#292C47" CornerRadius="7" HorizontalAlignment="Left" Margin="0,0,0,14">
+      <StackPanel Orientation="Horizontal">
+       <Button x:Name="Link0" Content="Connect" Click="Section_Click" Tag="0" Padding="20,5" Background="Transparent" BorderBrush="Transparent"/>
+       <Button x:Name="Link1" Content="TCP Browser" Click="Section_Click" Tag="1" Padding="20,5" Background="Transparent" BorderBrush="Transparent"/>
+       <Button x:Name="Link2" Content="Scripts" Click="Section_Click" Tag="2" Padding="20,5" Background="Transparent" BorderBrush="Transparent"/>
+       <Button x:Name="Link3" Content="Console" Click="Section_Click" Tag="3" Padding="20,5" Background="Transparent" BorderBrush="Transparent"/>
+       <Button x:Name="Link4" Content="History" Click="Section_Click" Tag="4" Padding="20,5" Background="Transparent" BorderBrush="Transparent"/>
+      </StackPanel>
+     </Border>
+     <Border Style="{StaticResource Card}" Background="#242944" Padding="0">
+      <DockPanel>
+       <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="19,14">
+        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="213"/><ColumnDefinition/><ColumnDefinition Width="110"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <DockPanel VerticalAlignment="Center">
+          <TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" Foreground="#6BCBFF" FontSize="26" VerticalAlignment="Center" Margin="0,0,13,0"/>
+          <StackPanel><TextBlock Text="TCP session" FontSize="17" FontWeight="Bold"/><TextBlock x:Name="SessionStatus" Text="Not connected" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel>
+         </DockPanel>
+         <StackPanel Grid.Column="1"><TextBlock Text="Device address" Style="{StaticResource Label}"/><TextBox x:Name="HostBox" ToolTip="Device hostname or address"/></StackPanel>
+         <StackPanel Grid.Column="2" Margin="12,0"><TextBlock Text="Port" Style="{StaticResource Label}"/><TextBox x:Name="PortBox" Text="2222"/></StackPanel>
+         <Button x:Name="ConnectBtn" Content="Connect" Click="Connect_Click" Grid.Column="3" VerticalAlignment="Bottom" Style="{StaticResource Primary}" Width="115"/>
+         <Button x:Name="DisconnectBtn" Content="Disconnect" Click="Disconnect_Click" Grid.Column="3" VerticalAlignment="Bottom" Style="{StaticResource Danger}" Width="115" Visibility="Collapsed"/>
+        </Grid>
+       </Border>
+       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="224"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="11,14">
+         <StackPanel>
+          <TextBlock Text="Workspace" Style="{StaticResource Label}" Margin="10,0,0,6"/>
+          <RadioButton x:Name="Nav0" GroupName="Pages" Tag="0" Checked="PageChanged" Margin="0,2" Cursor="Hand">
+ <RadioButton.Template><ControlTemplate TargetType="RadioButton">
+  <Border x:Name="Card" Padding="12,10" Background="Transparent" CornerRadius="10"><DockPanel>
+   <TextBlock Text="&#xE838;" FontFamily="Segoe MDL2 Assets" Foreground="#74CDFF" FontSize="21" VerticalAlignment="Center" Margin="0,0,12,0"/>
+   <StackPanel><TextBlock FontSize="15" FontWeight="SemiBold" Foreground="#FAFAFF" Text="Device files"/>
+    <TextBlock Text="Browse folders" Foreground="#D3D8EB" Margin="0,2,0,0" FontSize="12"/></StackPanel>
+  </DockPanel></Border>
+  <ControlTemplate.Triggers>
+   <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Card" Property="Background" Value="#373D60"/></Trigger>
+   <Trigger Property="IsChecked" Value="True"><Setter TargetName="Card" Property="Background" Value="#2063D7"/></Trigger>
+  </ControlTemplate.Triggers>
+ </ControlTemplate></RadioButton.Template></RadioButton>
+          <RadioButton x:Name="Nav1" GroupName="Pages" Tag="1" Checked="PageChanged" Margin="0,2" Cursor="Hand">
+ <RadioButton.Template><ControlTemplate TargetType="RadioButton">
+  <Border x:Name="Card" Padding="12,10" Background="Transparent" CornerRadius="10"><DockPanel>
+   <TextBlock Text="&#xE898;" FontFamily="Segoe MDL2 Assets" Foreground="#74CDFF" FontSize="21" VerticalAlignment="Center" Margin="0,0,12,0"/>
+   <StackPanel><TextBlock FontSize="15" FontWeight="SemiBold" Foreground="#FAFAFF" Text="Upload"/>
+    <TextBlock Text="Send a .sh file" Foreground="#D3D8EB" Margin="0,2,0,0" FontSize="12"/></StackPanel>
+  </DockPanel></Border>
+  <ControlTemplate.Triggers>
+   <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Card" Property="Background" Value="#373D60"/></Trigger>
+   <Trigger Property="IsChecked" Value="True"><Setter TargetName="Card" Property="Background" Value="#2063D7"/></Trigger>
+  </ControlTemplate.Triggers>
+ </ControlTemplate></RadioButton.Template></RadioButton>
+          <RadioButton x:Name="Nav2" GroupName="Pages" Tag="2" Checked="PageChanged" Margin="0,2" Cursor="Hand">
+ <RadioButton.Template><ControlTemplate TargetType="RadioButton">
+  <Border x:Name="Card" Padding="12,10" Background="Transparent" CornerRadius="10"><DockPanel>
+   <TextBlock Text="&#xE756;" FontFamily="Segoe MDL2 Assets" Foreground="#74CDFF" FontSize="21" VerticalAlignment="Center" Margin="0,0,12,0"/>
+   <StackPanel><TextBlock FontSize="15" FontWeight="SemiBold" Foreground="#FAFAFF" Text="Terminal"/>
+    <TextBlock Text="Commands and replies" Foreground="#D3D8EB" Margin="0,2,0,0" FontSize="12"/></StackPanel>
+  </DockPanel></Border>
+  <ControlTemplate.Triggers>
+   <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Card" Property="Background" Value="#373D60"/></Trigger>
+   <Trigger Property="IsChecked" Value="True"><Setter TargetName="Card" Property="Background" Value="#2063D7"/></Trigger>
+  </ControlTemplate.Triggers>
+ </ControlTemplate></RadioButton.Template></RadioButton>
+          <Border Height="1" Background="{StaticResource Line}" Margin="10,14"/>
+          <DockPanel Margin="9,0">
+           <Button  Content="Auto-fill" Click="Autofill_Click" DockPanel.Dock="Right" FontSize="12" Padding="8,4"/>
+           <TextBlock Text="This PC" FontWeight="Bold" VerticalAlignment="Center"/>
+          </DockPanel>
+          <TextBlock Text="Local IPv4 address" Style="{StaticResource Label}" Margin="9,12,0,6"/>
+          <TextBox x:Name="LocalIp" IsReadOnly="True" Text="Not detected" Margin="9,0"/>
+          <TextBlock Text="Unencrypted TCP" Foreground="#FFCF7C" FontWeight="SemiBold" Margin="9,18,0,3"/>
+          <TextBlock Text="Don’t send passwords or keys." FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="9,0"/>
+         </StackPanel>
+        </ScrollViewer>
+        <Border Grid.Column="1" Style="{StaticResource Card}" BorderThickness="1,0,0,0">
+         <DockPanel>
+          <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+           <Button x:Name="StopBtn" Content="Stop" DockPanel.Dock="Right" Margin="10,0,0,0" Padding="9,4" Click="Stop_Click" Visibility="Collapsed" Style="{StaticResource Danger}"/>
+           <TextBlock x:Name="TransferStatus" Text="Ready" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+           <TextBlock x:Name="TransferBytes" DockPanel.Dock="Right" Text="0 bytes" VerticalAlignment="Center" Margin="12,0,0,0"/>
+           <ProgressBar x:Name="TransferProgress" Height="8" BorderThickness="0" Foreground="#48B8FD" Background="#303448" Maximum="100"/>
+          </DockPanel>
+          <Grid>
+           <DockPanel x:Name="BrowserPage">
+            <DockPanel DockPanel.Dock="Top">
+             <Grid Width="204" DockPanel.Dock="Right">
+              <TextBox x:Name="FilterBox" TextChanged="FilterBox_TextChanged" ToolTip="Filter this folder"/>
+              <TextBlock x:Name="SearchHint" Text="Search this folder" IsHitTestVisible="False" Foreground="#969BAF" VerticalAlignment="Center" Margin="12,0"/>
+             </Grid>
+             <Button x:Name="GridButton" Content="&#xE80A;" Click="Tiles_Click" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" ToolTip="Grid view" Margin="4,0,10,0"/>
+             <Button x:Name="ListButton" Content="&#xE8FD;" Click="Rows_Click" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" ToolTip="List view"/>
+             <TextBlock Text="Device files" Style="{StaticResource Title}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,12">
+             <Button x:Name="Prev" Content="‹" Click="Back_Click" ToolTip="Back" Width="36"/><Button x:Name="Next" Content="›" Click="Forward_Click" ToolTip="Forward" Margin="4,0" Width="36"/><Button x:Name="Up" Content="↑" Click="Parent_Click" ToolTip="Parent folder" Width="36" Padding="6,5"/>
+             <Button x:Name="RefreshBtn" Content="Refresh" Click="Refresh_Click" DockPanel.Dock="Right"/>
+             <TextBox x:Name="RemotePathBox" Text="/tmp" Margin="10,0" ToolTip="Current folder • Enter to open" KeyDown="RemotePathBox_KeyDown"/>
+            </DockPanel>
+            <TextBlock DockPanel.Dock="Bottom" x:Name="ItemCount" Margin="0,8,0,0" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+            <Border Style="{StaticResource Card}" Padding="0" CornerRadius="10" Background="#131621">
+             <DockPanel>
+              <Border DockPanel.Dock="Top" x:Name="Heading" Background="#212434" CornerRadius="9" Padding="14,8">
+               <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="85"/><ColumnDefinition Width="188"/></Grid.ColumnDefinitions>
+                <TextBlock Text="Name   ⌃" Margin="36,0,0,0"/><TextBlock Text="Kind" Grid.Column="1"/><TextBlock Text="Actions" Grid.Column="2" HorizontalAlignment="Right"/>
+               </Grid>
+              </Border>
+              <Grid Margin="2,3,2,7">
+               <ListBox Background="#131621" Foreground="#EDF1FF" x:Name="RemoteList" ItemTemplate="{StaticResource FileRow}" MouseDoubleClick="RemoteList_DoubleClick"/>
+               <StackPanel x:Name="EmptyFolder" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                <TextBlock Text="&#xE838;" HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="38" Foreground="#73CFFF"/>
+                <TextBlock x:Name="EmptyHint" Margin="0,12,0,0" Foreground="{StaticResource Muted}"/>
+               </StackPanel>
+              </Grid>
+             </DockPanel>
+            </Border>
+           </DockPanel>
+           <StackPanel x:Name="UploadPage" Visibility="Collapsed">
+            <TextBlock Text="Upload a shell script" Style="{StaticResource Title}"/>
+            <TextBlock Text="Review the file in SH Editor first. The selected script will run on the connected device only after confirmation." TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,10,0,18"/>
+            <Button x:Name="UploadBtn" Content="Choose .sh file…" Click="UploadRun_Click" Style="{StaticResource Primary}" HorizontalAlignment="Left"/>
+           </StackPanel>
+           <DockPanel x:Name="TerminalPage" Visibility="Collapsed">
+            <TextBlock Text="Terminal" Style="{StaticResource Title}" DockPanel.Dock="Top" Margin="0,0,0,10"/>
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+             <Button x:Name="SendBtn" Content="Send" Click="SendCommand_Click" DockPanel.Dock="Right" Style="{StaticResource Primary}" VerticalAlignment="Bottom"/>
+             <TextBox x:Name="CommandBox" AcceptsReturn="True" Height="86" FontFamily="Consolas" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,0,9,0" ToolTip="Enter multiple lines, then select Send"/>
+            </DockPanel>
+            <TextBox x:Name="TerminalBox" IsReadOnly="True" FontFamily="Consolas" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+           </DockPanel>
+           <DockPanel x:Name="HistoryPage" Visibility="Collapsed">
+            <TextBlock Text="Session history" Style="{StaticResource Title}" DockPanel.Dock="Top" Margin="0,0,0,10"/>
+            <ListBox x:Name="HistoryList"><ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Display}" TextWrapping="Wrap"/></DataTemplate></ListBox.ItemTemplate></ListBox>
+           </DockPanel>
+          </Grid>
+         </DockPanel>
+        </Border>
+       </Grid>
+      </DockPanel>
+     </Border>
+    </DockPanel>
+   </TabItem>
+  </TabControl>
+  <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+   <Image Source="{StaticResource Logo}" Width="52" Margin="0,0,12,0"/>
+   <StackPanel VerticalAlignment="Center"><TextBlock Text="Device Studio" FontSize="22" FontWeight="Bold"/><TextBlock Text="LOCAL WORKSPACE" FontWeight="Bold" FontSize="11" Foreground="{StaticResource Mint}"/></StackPanel>
+  </StackPanel>
+  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,0,0">
+   <Button  Content="Open…" Click="FileOpen_Click" ToolTip="Ctrl+O" Margin="0,0,10,0"/><Button  Content="Compare…" Click="Compare_Click" Style="{StaticResource Primary}"/>
+  </StackPanel>
+ </Grid></Border>
 </Window>

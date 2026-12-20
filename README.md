@@ -1,24 +1,37 @@
 # Device Studio
 
-Device Studio is a macOS SwiftUI workspace for working with local files and user-controlled devices.
+Device Studio is a desktop app for inspecting and comparing local files, editing shell scripts and browsing devices you manage. It runs on Windows and macOS.
+
+## Download for Windows
+
+**Choose one file, save it and double-click it.** The app includes its own .NET runtime. No installer, Git or SDK is needed.
+
+| Your PC | Download |
+| --- | --- |
+| Intel or AMD (most PCs) | [**Windows x64 (.exe)**](https://github.com/ltomo2/device-studio/releases/download/windows-v1.0.0/DeviceStudio-Windows-x64.exe) |
+| Arm-based PC or Windows 11 in Parallels on Apple silicon | [**Windows ARM64 (.exe)**](https://github.com/ltomo2/device-studio/releases/download/windows-v1.0.0/DeviceStudio-Windows-arm64.exe) |
+
+Not sure which one? In **Settings → System → About**, check **System type** for x64 or ARM64.
+
+These builds are unsigned. [SHA-256 checksums](https://github.com/ltomo2/device-studio/releases/download/windows-v1.0.0/SHA256SUMS.txt) · [Release notes](https://github.com/ltomo2/device-studio/releases/tag/windows-v1.0.0) · [macOS setup](#macos-setup)
 
 ## What it does
 
-- Inspects files, binary data, JSON and binary property lists.
+- Inspects text and binary files, verifies checksums and saves byte edits to a new copy. The Mac version also includes JSON and binary property-list tools.
 - Compares files and produces byte-level reports.
 - Reviews and edits shell scripts locally.
 - Browses folders on a device through an existing TCP shell session.
 - Downloads device files and folders with a short-lived, tokenised HTTP receiver and the device's `curl`.
-- Transfers a selected `.sh` file to `/tmp` and runs it with `/bin/bash` only after the user chooses **Download and run**.
+- Transfers a selected `.sh` file to `/tmp` and runs it with `/bin/bash` after you confirm execution.
 - Shows terminal output and transfer progress.
 
 ## Privacy and publication scope
 
-This repository is source-only. It deliberately excludes application bundles, compiled binaries, local preferences, saved profiles, shell history, device files, screenshots, logs, test fixtures and backups. It contains no usernames, home-directory paths, API keys, tokens or credentials.
+Windows executables are distributed as GitHub Release assets, not in the source tree. Saved profiles, command history and device files are not part of the downloads.
 
 The released source has no pre-filled device or Mac address. Enter an address only at runtime for a device you own or administer.
 
-## Requirements
+## macOS setup
 
 - macOS 14 or later
 - Xcode Command Line Tools
@@ -26,7 +39,7 @@ The released source has no pre-filled device or Mac address. Enter an address on
 - `curl` on the device for HTTP transfers
 - `tar` and a POSIX-compatible shell on the device for downloads
 
-## Quick start and install
+### Build and install on macOS
 
 1. Install the Xcode Command Line Tools once, if they are not already installed:
 
@@ -36,13 +49,13 @@ The released source has no pre-filled device or Mac address. Enter an address on
 
        git clone https://github.com/ltomo2/device-studio.git
        cd device-studio
-       ./Scripts/install-local.sh
+       zsh Scripts/install-local.sh
 
 The installer builds the app, verifies its ad-hoc signature, installs it to `~/Applications/Device Studio.app`, and opens it. If an older copy is present, it is preserved as a timestamped backup rather than deleted.
 
 To install somewhere else or to build without opening the app:
 
-       DEVICE_STUDIO_INSTALL_DIR="$HOME/Applications" DEVICE_STUDIO_NO_OPEN=1 ./Scripts/install-local.sh
+       DEVICE_STUDIO_INSTALL_DIR="$HOME/Applications" DEVICE_STUDIO_NO_OPEN=1 zsh Scripts/install-local.sh
 
 ### Build only
 
@@ -51,40 +64,37 @@ To install somewhere else or to build without opening the app:
 
 The build creates a locally ad-hoc signed bundle in `build/`; no Apple Developer account is required.
 
-## Windows version
+## Build Windows from source (optional)
 
-The repository also includes a native Windows desktop version in `Windows/DeviceStudio.Windows`. It keeps the same dark Device Studio layout and workflow: local file inspection and comparison, text/Base64 conversion, shell-script editing, an interactive TCP shell, device-folder navigation with back/forward/parent controls, filtering, compatible-file preview, `.sh` upload-and-run, file/folder download, transfer history, and live byte progress.
-
-On Windows 11 or Windows 10 with the .NET SDK installed:
+Skip this section if you downloaded an EXE. For development, install the .NET 10 SDK and use PowerShell:
 
     git clone https://github.com/ltomo2/device-studio.git
     cd device-studio\Windows\DeviceStudio.Windows
     dotnet run
 
-For a portable Windows build:
+To package a standalone executable, use the following command. Replace `win-x64` with `win-arm64` for ARM.
 
-    dotnet publish -c Release -r win-x64 --self-contained false
-
-The Windows project targets `net10.0-windows` and uses only built-in .NET/WPF libraries. Device transfers use the existing plain TCP shell plus short-lived tokenised HTTP helpers; they require `curl` and `tar` on the device.
+    dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
 
 ## Device transfer model
 
 ### Download from a device
 
-Device Studio opens a one-shot HTTP receiver on the chosen Mac interface. It generates a command that packages selected device files with `tar` and streams the archive to the Mac with a tokenised HTTP `PUT` request using `curl`. The Mac validates the archive and extracts only regular files and directories into a new folder. Device originals are not removed or changed.
+Device Studio opens a one-shot HTTP receiver on your computer. It generates a command that packages selected device files with `tar` and streams the archive to your computer with a tokenised HTTP `PUT` request using `curl`. Device Studio checks the archive and extracts only regular files and directories into a new folder. Device originals are not removed or changed.
 
 ### Upload and run a script
 
-For a selected local `.sh` file, Device Studio starts a temporary tokenised HTTP server. On the explicit **Download and run** action, it sends a command through the existing shell that downloads the file to `/tmp`, marks it executable, then runs it with `/bin/bash`.
+For a selected local `.sh` file, Device Studio starts a temporary tokenised HTTP server. After you confirm, it sends a command through the existing shell that downloads the file to `/tmp`, marks it executable, then runs it with `/bin/bash`.
 
 The app does not run a script unless that explicit action is chosen. Transfers use unencrypted HTTP/TCP on the local network: do not transfer passwords, keys or other secrets.
 
 ## Safety
 
-Use Device Studio only with systems you own or are authorised to administer. Review a script before choosing **Download and run**. Check the terminal output and exit status after every transfer.
+Use Device Studio only with systems you own or are authorised to administer. Review a script before running it. Check the terminal output and exit status after every transfer.
 
 ## Repository layout
 
+- `Windows/DeviceStudio.Windows/` — Windows WPF application source
 - `Sources/` — SwiftUI application source
 - `App/Info.plist` — macOS app-bundle metadata
 - `Scripts/build-macos.sh` — reproducible local build script

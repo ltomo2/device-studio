@@ -8,6 +8,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>DeviceStudio.Windows</AssemblyName>
-    <ApplicationIcon></ApplicationIcon>
+    <ApplicationIcon>DeviceStudio.ico</ApplicationIcon>
+    <Product>Device Studio</Product>
+    <AssemblyTitle>Device Studio</AssemblyTitle>
+    <DebugType>none</DebugType>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="DeviceStudio.ico" />
+    <Resource Include="Brand.png" />
+  </ItemGroup>
 </Project>
